@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cold-Outreach Pipeline — Live Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a12;
+    --surface: #12121e;
+    --card: #1a1a2e;
+    --border: #2a2a45;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --accent3: #ff6b6b;
+    --accent4: #ffd93d;
+    --text: #e8e8f0;
+    --muted: #7a7a9a;
+    --green: #00d4aa;
+    --red: #ff6b6b;
+    --yellow: #ffd93d;
+    --blue: #6c63ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Background grid ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(108,99,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 40px 24px; position: relative; z-index: 1; }
+
+  /* ── Header ── */
+  header { text-align: center; margin-bottom: 48px; }
+  .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(108,99,255,0.2), rgba(0,212,170,0.2));
+    border: 1px solid rgba(108,99,255,0.4);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 30%, var(--accent) 70%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 14px;
+  }
+  .subtitle { color: var(--muted); font-size: 16px; line-height: 1.6; }
+
+  /* ── Domain input ── */
+  .input-row {
+    display: flex;
+    gap: 12px;
+    margin: 36px 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .domain-input-wrap {
+    flex: 1; min-width: 240px; max-width: 380px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 8px;
+    transition: border-color 0.2s;
+  }
+  .domain-input-wrap:focus-within { border-color: var(--accent); }
+  .domain-input-wrap span { color: var(--muted); font-size: 14px; }
+  #domainInput {
+    background: none; border: none; outline: none;
+    color: var(--text); font-size: 15px; font-family: 'JetBrains Mono', monospace;
+    padding: 14px 0; width: 100%;
+  }
+  #runBtn {
+    background: linear-gradient(135deg, var(--accent), #9c94ff);
+    color: #fff; border: none; border-radius: 12px;
+    padding: 14px 28px; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  #runBtn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(108,99,255,0.4); }
+  #runBtn:active { transform: translateY(0); }
+  #runBtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ── Stage cards ── */
+  .stages { display: flex; flex-direction: column; gap: 0; }
+
+  .stage-connector {
+    display: flex; align-items: center; justify-content: center;
+    height: 36px; color: var(--border); font-size: 20px;
+    transition: color 0.4s;
+  }
+  .stage-connector.active { color: var(--accent2); }
+
+  .stage-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.4s, box-shadow 0.4s;
+  }
+  .stage-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0; transition: opacity 0.4s;
+  }
+  .stage-card.running { border-color: rgba(108,99,255,0.5); box-shadow: 0 0 24px rgba(108,99,255,0.15); }
+  .stage-card.running::before { opacity: 1; }
+  .stage-card.done { border-color: rgba(0,212,170,0.4); box-shadow: 0 0 16px rgba(0,212,170,0.1); }
+  .stage-card.done::before { background: linear-gradient(90deg, var(--accent2), #00ffcc); opacity: 1; }
+  .stage-card.error { border-color: rgba(255,107,107,0.4); }
+
+  .stage-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .stage-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  .stage-meta { flex: 1; }
+  .stage-num { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+  .stage-title { font-size: 16px; font-weight: 700; }
+  .stage-service { font-size: 12px; color: var(--accent); font-weight: 500; margin-top: 2px; }
+  .stage-status {
+    font-size: 12px; font-weight: 600; padding: 4px 12px;
+    border-radius: 100px; background: var(--surface); color: var(--muted);
+    border: 1px solid var(--border); transition: all 0.3s;
+  }
+  .stage-status.running { background: rgba(108,99,255,0.15); color: var(--accent); border-color: rgba(108,99,255,0.4); }
+  .stage-status.done { background: rgba(0,212,170,0.12); color: var(--accent2); border-color: rgba(0,212,170,0.3); }
+  .stage-status.error { background: rgba(255,107,107,0.12); color: var(--red); border-color: rgba(255,107,107,0.3); }
+
+  /* ── Progress bar ── */
+  .progress-bar-wrap {
+    height: 3px; background: var(--border); border-radius: 99px;
+    margin-bottom: 14px; overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%; border-radius: 99px; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.4s ease;
+  }
+
+  /* ── Log output ── */
+  .stage-log {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--muted);
+    min-height: 0;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+  .stage-log.open { max-height: 300px; }
+  .log-line { display: flex; gap: 8px; align-items: flex-start; }
+  .log-prefix { color: var(--accent); flex-shrink: 0; }
+  .log-line.success .log-prefix { color: var(--green); }
+  .log-line.warn .log-prefix { color: var(--yellow); }
+  .log-line.error .log-prefix { color: var(--red); }
+  .log-line.info .log-prefix { color: var(--blue); }
+  .highlight { color: var(--text); font-weight: 500; }
+  .email-tag { color: var(--accent2); }
+
+  /* ── Results table ── */
+  #resultsSection {
+    margin-top: 32px; opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  #resultsSection.visible { opacity: 1; transform: translateY(0); }
+  .results-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+  }
+  .results-title { font-size: 20px; font-weight: 700; }
+  .results-count {
+    background: rgba(0,212,170,0.12); color: var(--accent2);
+    border: 1px solid rgba(0,212,170,0.3);
+    border-radius: 100px; padding: 4px 14px; font-size: 13px; font-weight: 600;
+  }
+  .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: var(--surface); padding: 12px 16px;
+    text-align: left; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s;
+    animation: rowIn 0.4s ease both;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(108,99,255,0.06); }
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  td { padding: 12px 16px; font-size: 13px; }
+  .td-company { font-weight: 600; color: var(--text); }
+  .td-name { color: var(--text); }
+  .td-title { color: var(--muted); font-size: 12px; }
+  .td-email { color: var(--accent2); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .td-status { }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 100px; font-size: 11px; font-weight: 600;
+  }
+  .pill.sent { background: rgba(0,212,170,0.12); color: var(--accent2); border: 1px solid rgba(0,212,170,0.3); }
+  .pill.queued { background: rgba(108,99,255,0.12); color: var(--accent); border: 1px solid rgba(108,99,255,0.3); }
+
+  /* ── Summary bar ── */
+  #summaryBar {
+    margin-top: 24px; padding: 20px 24px;
+    background: linear-gradient(135deg, rgba(0,212,170,0.08), rgba(108,99,255,0.08));
+    border: 1px solid rgba(0,212,170,0.2);
+    border-radius: 16px; display: flex; gap: 32px; flex-wrap: wrap;
+    opacity: 0; transform: translateY(10px); transition: opacity 0.5s 0.3s, transform 0.5s 0.3s;
+  }
+  #summaryBar.visible { opacity: 1; transform: translateY(0); }
+  .stat { display: flex; flex-direction: column; gap: 4px; }
+  .stat-val { font-size: 28px; font-weight: 800; color: var(--accent2); }
+  .stat-lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ── Spinner ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 14px; height: 14px; border: 2px solid rgba(108,99,255,0.3);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite; display: inline-block; vertical-align: middle;
+  }
+
+  /* ── Dot pulse ── */
+  @keyframes pulse { 0%,80%,100%{transform:scale(0)} 40%{transform:scale(1)} }
+  .dot-pulse { display: inline-flex; gap: 4px; }
+  .dot-pulse span {
+    width: 4px; height: 4px; border-radius: 50%; background: var(--accent);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .dot-pulse span:nth-child(2) { animation-delay: 0.16s; }
+  .dot-pulse span:nth-child(3) { animation-delay: 0.32s; }
+
+  /* ── Reset button ── */
+  #resetBtn {
+    display: none; margin-top: 24px;
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); padding: 10px 20px; border-radius: 10px;
+    cursor: pointer; font-size: 14px; transition: all 0.2s;
+  }
+  #resetBtn:hover { border-color: var(--accent); color: var(--text); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="badge">Live Interactive Demo</div>
+    <h1>Cold-Outreach Pipeline</h1>
+    <p class="subtitle">Enter any seed domain to watch the full 4-stage pipeline run.<br>Finds lookalike companies, enriches decision makers, and sends campaigns.</p>
+  </header>
+
+  <!-- Input -->
+  <div class="input-row">
+    <div class="domain-input-wrap">
+      <span>domain://</span>
+      <input id="domainInput" type="text" value="stripe.com" placeholder="e.g. stripe.com" spellcheck="false"/>
+    </div>
+    <button id="runBtn" onclick="runPipeline()">&#9654; Run Pipeline</button>
+  </div>
+
+  <!-- Stages -->
+  <div class="stages">
+
+    <!-- Stage 1 -->
+    <div class="stage-card" id="stage1">
+      <div class="stage-header">
+        <div class="stage-icon">&#127757;</div>
+        <div class="stage-meta">
+          <div class="stage-num">Stage 1</div>
+          <div class="stage-title">Lookalike Companies</div>
+          <div class="stage-service">Ocean.io API</div>
+        </div>
+        <div class="stage-status" id="st1">Waiting</div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="pb1"></div></div>
+      <div class="stage-log" id="log1"></div>
+    </div>
+
+    <div class="stage-connector" id="conn1">&#8595;</div>
+
+    <!-- Stage 2 -->
+    <div class="stage-card" id="stage2">
+      <div class="stage-header">
+        <div class="stage-icon">&#128100;</div>
+        <div class="stage-meta">
+          <div class="stage-num">Stage 2</div>
+          <div class="stage-title">Decision Makers</div>
+          <div class="stage-service">Prospeo API</div>
+        </div>
+        <div class="stage-status" id="st2">Waiting</div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="pb2"></div></div>
+      <div class="stage-log" id="log2"></div>
+    </div>
+
+    <div class="stage-connector" id="conn2">&#8595;</div>
+
+    <!-- Stage 3 -->
+    <div class="stage-card" id="stage3">
+      <div class="stage-header">
+        <div class="stage-icon">&#128231;</div>
+        <div class="stage-meta">
+          <div class="stage-num">Stage 3</div>
+          <div class="stage-title">Email Resolution</div>
+          <div class="stage-service">Eazyreach API</div>
+        </div>
+        <div class="stage-status" id="st3">Waiting</div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="pb3"></div></div>
+      <div class="stage-log" id="log3"></div>
+    </div>
+
+    <div class="stage-connector" id="conn3">&#8595;</div>
+
+    <!-- Stage 4 -->
+    <div class="stage-card" id="stage4">
+      <div class="stage-header">
+        <div class="stage-icon">&#9993;</div>
+        <div class="stage-meta">
+          <div class="stage-num">Stage 4</div>
+          <div class="stage-title">Send Campaigns</div>
+          <div class="stage-service">Brevo API</div>
+        </div>
+        <div class="stage-status" id="st4">Waiting</div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="pb4"></div></div>
+      <div class="stage-log" id="log4"></div>
+    </div>
+
+  </div>
+
+  <!-- Results -->
+  <div id="resultsSection">
+    <div class="results-header">
+      <div class="results-title">Prospect Results</div>
+      <div class="results-count" id="resultsCount">0 contacts</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Name</th>
+            <th>Title</th>
+            <th>Email</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="summaryBar">
+    <div class="stat"><div class="stat-val" id="statDomains">0</div><div class="stat-lbl">Domains Scanned</div></div>
+    <div class="stat"><div class="stat-val" id="statContacts">0</div><div class="stat-lbl">Contacts Found</div></div>
+    <div class="stat"><div class="stat-val" id="statEmails">0</div><div class="stat-lbl">Emails Sent</div></div>
+    <div class="stat"><div class="stat-val" id="statTime">0s</div><div class="stat-lbl">Total Time</div></div>
+  </div>
+
+  <button id="resetBtn" onclick="resetPipeline()">&#8635; Run Again</button>
+
+</div>
+
+<script>
+const MOCK = {
+  "stripe.com":     ["braintreepayments.com","adyen.com","square.com","mollie.com","paddle.com"],
+  "notion.so":      ["coda.io","airtable.com","clickup.com","monday.com","craft.do"],
+  "shopify.com":    ["bigcommerce.com","woocommerce.com","magento.com","wix.com","squarespace.com"],
+  "slack.com":      ["microsoft.com","zoom.us","teams.microsoft.com","discord.com","webex.com"],
+  "github.com":     ["gitlab.com","bitbucket.org","gitea.io","sourcehut.org","azure.microsoft.com"],
+};
+const DEFAULT_LOOKALIKES = (seed) => [
+  `competitor1-${seed}`, `competitor2-${seed}`,
+  `alt-${seed}`, `rival-${seed}`, `peer-${seed}`
+];
+
+const PEOPLE = [
+  {name:"Sarah Chen",    title:"CEO",              li:"sarahchen"},
+  {name:"Marcus Rivera", title:"VP of Sales",      li:"marcusrivera"},
+  {name:"Priya Nair",    title:"Founder & CTO",    li:"priyanair"},
+  {name:"Tom Whitfield", title:"Head of Growth",   li:"tomwhitfield"},
+  {name:"Lena Bauer",    title:"Director of Ops",  li:"lenabauer"},
+  {name:"James Okoro",   title:"CEO",              li:"jamesokoro"},
+  {name:"Aiko Tanaka",   title:"VP Engineering",   li:"aikotanaka"},
+  {name:"Felix Dupont",  title:"Founder",          li:"felixdupont"},
+  {name:"Nina Kovacs",   title:"Head of Marketing",li:"ninakovacs"},
+  {name:"Dev Sharma",    title:"CRO",              li:"devsharma"},
+];
+
+function emailFor(person, domain) {
+  const first = person.name.split(' ')[0].toLowerCase();
+  const last  = person.name.split(' ').pop().toLowerCase();
+  const patterns = [
+    `${first}.${last}@${domain}`,
+    `${first[0]}${last}@${domain}`,
+    `${first}@${domain}`,
+  ];
+  return patterns[Math.floor(Math.random() * patterns.length)];
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function setStage(n, state, statusText) {
+  const card = document.getElementById(`stage${n}`);
+  const st   = document.getElementById(`st${n}`);
+  card.className = `stage-card ${state}`;
+  st.className   = `stage-status ${state}`;
+  st.textContent = statusText;
+}
+
+function setPb(n, pct) {
+  document.getElementById(`pb${n}`).style.width = pct + '%';
+}
+
+function openLog(n) {
+  document.getElementById(`log${n}`).classList.add('open');
+}
+
+function addLog(n, type, prefix, text) {
+  const log = document.getElementById(`log${n}`);
+  const line = document.createElement('div');
+  line.className = `log-line ${type}`;
+  line.innerHTML = `<span class="log-prefix">${prefix}</span><span>${text}</span>`;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+}
+
+function animCount(el, target, duration=600) {
+  let start = null;
+  const from = parseInt(el.textContent) || 0;
+  function step(ts) {
+    if (!start) start = ts;
+    const p = Math.min((ts - start) / duration, 1);
+    el.textContent = Math.round(from + (target - from) * p);
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+let startTime;
+
+async function runPipeline() {
+  const domain = document.getElementById('domainInput').value.trim() || 'stripe.com';
+  startTime = Date.now();
+
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('resultsSection').classList.remove('visible');
+  document.getElementById('summaryBar').classList.remove('visible');
+  document.getElementById('resultsBody').innerHTML = '';
+  document.getElementById('resetBtn').style.display = 'none';
+  [1,2,3,4].forEach(n => {
+    setPb(n, 0);
+    document.getElementById(`log${n}`).innerHTML = '';
+    document.getElementById(`log${n}`).classList.remove('open');
+  });
+  document.querySelectorAll('.stage-connector').forEach(c => c.classList.remove('active'));
+
+  // ── Stage 1: Lookalike companies ──────────────────────────────────────────
+  setStage(1, 'running', 'Running...');
+  openLog(1);
+  addLog(1, 'info', '[>>]', `Querying Ocean.io for lookalikes of <span class="highlight">${domain}</span>...`);
+  await sleep(400);
+  setPb(1, 30);
+  addLog(1, 'info', '[>>]', 'Applying industry & firmographic filters...');
+  await sleep(600);
+  setPb(1, 70);
+
+  const lookalikes = (MOCK[domain] || DEFAULT_LOOKALIKES(domain)).slice(0, 5);
+  await sleep(400);
+  setPb(1, 100);
+  addLog(1, 'success', '[OK]', `Found <span class="highlight">${lookalikes.length} lookalike domains</span>`);
+  lookalikes.forEach(d => addLog(1, 'success', '  +', `<span class="highlight">${d}</span>`));
+  setStage(1, 'done', 'Done');
+  document.getElementById('conn1').classList.add('active');
+  await sleep(300);
+
+  // ── Stage 2: Decision makers ──────────────────────────────────────────────
+  setStage(2, 'running', 'Running...');
+  openLog(2);
+  let allDecisionMakers = [];
+
+  for (let i = 0; i < lookalikes.length; i++) {
+    const domain2 = lookalikes[i];
+    addLog(2, 'info', '[>>]', `Searching Prospeo for C-suite at <span class="highlight">${domain2}</span>...`);
+    await sleep(350);
+
+    const count = 1 + (i % 2);
+    const dms = [];
+    for (let j = 0; j < count; j++) {
+      const person = PEOPLE[(i * 2 + j) % PEOPLE.length];
+      dms.push({...person, domain: domain2});
+    }
+    allDecisionMakers.push(...dms);
+    dms.forEach(p => addLog(2, 'success', '  +', `<span class="highlight">${p.name}</span> — ${p.title}`));
+    setPb(2, Math.round(((i + 1) / lookalikes.length) * 100));
+  }
+
+  addLog(2, 'success', '[OK]', `Total: <span class="highlight">${allDecisionMakers.length} decision makers</span> found`);
+  setStage(2, 'done', 'Done');
+  document.getElementById('conn2').classList.add('active');
+  await sleep(300);
+
+  // ── Stage 3: Email resolution ─────────────────────────────────────────────
+  setStage(3, 'running', 'Running...');
+  openLog(3);
+  const prospects = [];
+
+  for (let i = 0; i < allDecisionMakers.length; i++) {
+    const dm = allDecisionMakers[i];
+    addLog(3, 'info', '[>>]', `Resolving email for <span class="highlight">${dm.name}</span> via LinkedIn...`);
+    await sleep(280);
+
+    const email = emailFor(dm, dm.domain);
+    prospects.push({...dm, email});
+    addLog(3, 'success', '  +', `<span class="email-tag">${email}</span> verified`);
+    setPb(3, Math.round(((i + 1) / allDecisionMakers.length) * 100));
+  }
+
+  addLog(3, 'success', '[OK]', `<span class="highlight">${prospects.length} verified emails</span> resolved`);
+  setStage(3, 'done', 'Done');
+  document.getElementById('conn3').classList.add('active');
+  await sleep(300);
+
+  // ── Build results table (queued) ─────────────────────────────────────────
+  document.getElementById('resultsSection').classList.add('visible');
+  document.getElementById('resultsCount').textContent = `${prospects.length} contacts`;
+  const tbody = document.getElementById('resultsBody');
+
+  prospects.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    tr.style.animationDelay = `${i * 60}ms`;
+    tr.innerHTML = `
+      <td class="td-company">${p.domain}</td>
+      <td class="td-name">${p.name}</td>
+      <td class="td-title">${p.title}</td>
+      <td class="td-email">${p.email}</td>
+      <td><span class="pill queued">&#9679; Queued</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // ── Stage 4: Send emails ──────────────────────────────────────────────────
+  setStage(4, 'running', 'Sending...');
+  openLog(4);
+  addLog(4, 'info', '[>>]', 'Authenticating with Brevo SMTP API...');
+  await sleep(400);
+
+  const rows = tbody.querySelectorAll('tr');
+  for (let i = 0; i < prospects.length; i++) {
+    const p = prospects[i];
+    addLog(4, 'info', '[>>]', `Sending to <span class="highlight">${p.name}</span> &lt;<span class="email-tag">${p.email}</span>&gt;...`);
+    await sleep(300);
+    addLog(4, 'success', '[OK]', `Email delivered successfully`);
+    rows[i].querySelector('.pill').className = 'pill sent';
+    rows[i].querySelector('.pill').textContent = '✓ Sent';
+    setPb(4, Math.round(((i + 1) / prospects.length) * 100));
+  }
+
+  addLog(4, 'success', '[OK]', `<span class="highlight">${prospects.length}/${prospects.length} emails sent</span> — campaign complete!`);
+  setStage(4, 'done', 'Complete');
+
+  // ── Summary ───────────────────────────────────────────────────────────────
+  await sleep(400);
+  const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+  const bar = document.getElementById('summaryBar');
+  bar.classList.add('visible');
+  animCount(document.getElementById('statDomains'), lookalikes.length);
+  animCount(document.getElementById('statContacts'), prospects.length);
+  animCount(document.getElementById('statEmails'), prospects.length);
+  document.getElementById('statTime').textContent = elapsed + 's';
+
+  document.getElementById('resetBtn').style.display = 'inline-block';
+}
+
+function resetPipeline() {
+  [1,2,3,4].forEach(n => {
+    setStage(n, '', 'Waiting');
+    setPb(n, 0);
+    document.getElementById(`log${n}`).innerHTML = '';
+    document.getElementById(`log${n}`).classList.remove('open');
+  });
+  document.querySelectorAll('.stage-connector').forEach(c => c.classList.remove('active'));
+  document.getElementById('resultsSection').classList.remove('visible');
+  document.getElementById('summaryBar').classList.remove('visible');
+  document.getElementById('resultsBody').innerHTML = '';
+  document.getElementById('statDomains').textContent = '0';
+  document.getElementById('statContacts').textContent = '0';
+  document.getElementById('statEmails').textContent = '0';
+  document.getElementById('statTime').textContent = '0s';
+  document.getElementById('runBtn').disabled = false;
+  document.getElementById('resetBtn').style.display = 'none';
+}
+
+// Allow Enter key
+document.getElementById('domainInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runPipeline();
+});
+</script>
+</body>
+</html>
