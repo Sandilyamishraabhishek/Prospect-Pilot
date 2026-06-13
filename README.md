@@ -1,145 +1,130 @@
-# 🚀 Automated Cold-Outreach Pipeline
+<div align="center">
+  <h1>✈️ ProspectPilot</h1>
+  <p><strong>Autopilot for Cold Outreach. Seed a domain, land in inboxes.</strong></p>
+  <p>
+    <img src="https://img.shields.io/badge/Python-3.9+-blue.svg" alt="Python Version" />
+    <img src="https://img.shields.io/badge/Status-Active-success.svg" alt="Status" />
+    <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License" />
+  </p>
+</div>
 
-A Python CLI tool that automates the full cold-outreach workflow — from finding lookalike companies to sourcing verified decision-maker emails and sending personalized campaigns.
+---
 
-## Pipeline Overview
+**Drop a domain. Get a full cold-outreach campaign. ProspectPilot flies the entire pipeline — lookalike companies → decision makers → verified emails → sent campaigns. Fully automated. Zero manual effort.**
 
-```
-Seed Domain
-    │
-    ▼
-[Stage 1] Ocean.io        → Lookalike companies (by domain)
-    │
-    ▼
-[Stage 2] Prospeo         → Decision makers (CEO/VP/Founder) with LinkedIn URLs
-    │
-    ▼
-[Stage 3] Eazyreach       → Resolve LinkedIn → verified work email
-    │
-    ▼
-[Stage 4] Brevo           → Send personalized HTML email campaigns
+Most sales teams spend hours hunting for contacts. **ProspectPilot** does it in seconds — automatically finding lookalike companies, sourcing C-suite decision makers, resolving verified work emails, and firing personalized campaigns on autopilot.
+
+---
+
+## 🚀 The Pipeline Engine
+
+ProspectPilot operates in four distinct, automated stages:
+
+1. 🌍 **Ocean.io (Company Intelligence):** Sources highly relevant lookalike competitors based on a single seed domain.
+2. 👤 **Prospeo (Decision Maker Discovery):** Extracts C-suite executives, Founders, and VPs from those target companies.
+3. 📧 **Eazyreach (Email Resolution):** Enriches LinkedIn profiles into verified, deliverable work email addresses.
+4. 📨 **Brevo (Campaign Delivery):** Sends highly personalized, transactional HTML emails right to their inbox.
+
+---
+
+## 🛠️ Technologies Used
+
+- **[Python 3](https://www.python.org/):** The core engine running the automation pipeline.
+- **[Rich](https://rich.readthedocs.io/):** For beautiful, interactive, and colorful terminal outputs (spinners, tables, and progress bars).
+- **[Requests](https://requests.readthedocs.io/):** For robust HTTP API interactions, complete with exponential backoff and retry logic.
+- **[Dotenv](https://saurabh-kumar.com/python-dotenv/):** Secure environment variable management for sensitive API keys.
+- **HTML/CSS/JS:** Used to craft the interactive `demo.html` visualizer.
+
+---
+
+## 📂 Project Architecture
+
+```text
+prospect-pilot/
+├── 🚀 main.py              # CLI entrypoint & pipeline orchestration
+├── ⚙️ pipeline.py          # API client classes (Ocean.io, Prospeo, Eazyreach, Brevo)
+├── 🎥 demo.py              # Terminal demo with realistic mock data (no API keys needed)
+├── 🌐 demo.html            # Interactive browser-based visual demo
+├── 📦 requirements.txt     # Python dependencies
+├── 🔑 .env.example         # Template for your API credentials
+└── 📄 README.md            # You are here!
 ```
 
 ---
 
-## Prerequisites
+## ⚡ Quick Start
 
-- Python 3.9+
-- API keys for: **Ocean.io**, **Prospeo**, **Eazyreach**, **Brevo**
-
----
-
-## Setup
-
-### 1. Clone / download the project
+### 1. Clone & Setup
 
 ```bash
-cd sde
-```
+git clone https://github.com/Sandilyamishraabhishek/Prospect-Pilot.git
+cd Prospect-Pilot
 
-### 2. Create a virtual environment
-
-```bash
+# Create and activate a virtual environment
 python -m venv venv
+# Windows: venv\Scripts\activate
+# macOS/Linux: source venv/bin/activate
 
-# Windows
-venv\Scripts\activate
-
-# macOS / Linux
-source venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
+# Install dependencies
 pip install -r requirements.txt
 ```
 
-### 4. Configure API keys
+### 2. Configure Credentials
 
 ```bash
 cp .env.example .env
 ```
-
-Then open `.env` and fill in your credentials:
-
+Open `.env` and add your API keys:
 ```env
-OCEAN_IO_API_KEY=your_ocean_io_api_key_here
-PROSPEO_API_KEY=your_prospeo_api_key_here
-EAZYREACH_API_KEY=your_eazyreach_api_key_here
-BREVO_API_KEY=your_brevo_api_key_here
+OCEAN_IO_API_KEY=your_key
+PROSPEO_API_KEY=your_key
+EAZYREACH_API_KEY=your_key
+BREVO_API_KEY=your_key
 
-SENDER_NAME="Jane Smith"
-SENDER_EMAIL="jane@yourcompany.com"
+SENDER_NAME="Your Name"
+SENDER_EMAIL="you@yourdomain.com"
 ```
 
 ---
 
-## Usage
+## 🎯 Usage
 
-### Basic run
+Launch ProspectPilot by providing a seed domain:
 
 ```bash
-python main.py example.com
+# Standard run
+python main.py stripe.com
+
+# Target 10 lookalike companies, but dry-run (don't send real emails)
+python main.py stripe.com --lookalikes 10 --dry-run
 ```
 
-### Options
-
+**Options:**
 | Flag | Description | Default |
 |------|-------------|---------|
 | `domain` | Seed company domain (required) | — |
 | `--lookalikes N` | Number of lookalike companies to source | `5` |
 | `--dry-run` | Run full pipeline but skip sending emails | off |
 
-### Examples
+---
 
-```bash
-# Standard run for stripe.com
-python main.py stripe.com
+## 🛡️ Safety Checkpoint
 
-# Source 10 lookalikes, dry-run only (no emails sent)
-python main.py stripe.com --lookalikes 10 --dry-run
-```
+ProspectPilot plays it safe. Before any emails leave your outbox, the pipeline will:
+1. Display a formatted terminal table of all discovered prospects.
+2. Automatically save a `prospects_<domain>_<timestamp>.csv` backup to your directory.
+3. Prompt for explicit **Y/N** confirmation before launching the Brevo campaign.
 
 ---
 
-## Safety Checkpoint
+## 🎮 Try the Demo!
 
-Before any emails are sent, the pipeline will:
+Don't have API keys yet? No problem! ProspectPilot includes two zero-setup demo modes:
 
-1. Display a formatted table of all prospects found
-2. Save a `prospects_<domain>_<timestamp>.csv` file to the current directory
-3. Ask for explicit confirmation before sending
-
-You can always answer **No** to abort without sending any emails.
+1. **Terminal Demo:** Run `python demo.py stripe.com` to watch the pipeline execute with realistic mock data.
+2. **Visual Web Demo:** Open `demo.html` in your web browser for an interactive, animated visualization of the outreach process!
 
 ---
-
-## Output
-
-- **Console**: Rich-formatted progress, per-domain breakdown, and final summary
-- **CSV file**: `prospects_<domain>_<timestamp>.csv` with columns: `company, name, title, linkedin, email`
-
----
-
-## Project Structure
-
-```
-sde/
-├── main.py          # CLI entrypoint & pipeline orchestration
-├── pipeline.py      # API client classes (Ocean.io, Prospeo, Eazyreach, Brevo)
-├── requirements.txt # Python dependencies
-├── .env             # Your API credentials (DO NOT commit to git)
-└── .env.example     # Template for credentials
-```
-
----
-
-## API References
-
-| Service | Docs |
-|---------|------|
-| Ocean.io | https://docs.ocean.io |
-| Prospeo | https://prospeo.io/api |
-| Eazyreach | https://eazyreach.app/api-docs |
-| Brevo | https://developers.brevo.com/reference/sendtransacemail |
+<div align="center">
+  <i>Built with ❤️ for automated growth.</i>
+</div>
