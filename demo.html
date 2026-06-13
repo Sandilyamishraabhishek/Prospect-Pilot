@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cold-Outreach Pipeline — Live Demo</title>
+<title>ProspectPilot — Live Demo</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -47,6 +47,35 @@
   }
 
   .container { max-width: 960px; margin: 0 auto; padding: 40px 24px; position: relative; z-index: 1; }
+
+  /* ── Logo ── */
+  .logo {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo::before {
+    content: '✈';
+    font-size: 18px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(-5deg); }
+    50%       { transform: translateY(-5px) rotate(5deg); }
+  }
 
   /* ── Header ── */
   header { text-align: center; margin-bottom: 48px; }
@@ -289,9 +318,10 @@
 
   <!-- Header -->
   <header>
-    <div class="badge">Live Interactive Demo</div>
-    <h1>Cold-Outreach Pipeline</h1>
-    <p class="subtitle">Enter any seed domain to watch the full 4-stage pipeline run.<br>Finds lookalike companies, enriches decision makers, and sends campaigns.</p>
+    <div class="logo">ProspectPilot</div>
+    <div class="badge">&#9992; Autopilot for Cold Outreach &nbsp;&bull;&nbsp; Live Interactive Demo</div>
+    <h1>From Domain&nbsp;&rarr;&nbsp;Inbox,<br>Fully Automated.</h1>
+    <p class="subtitle">Enter any seed domain and watch <strong>ProspectPilot</strong> fly through 4 stages&nbsp;&mdash;<br>finding lookalike companies, enriching decision makers, resolving emails, and firing campaigns.</p>
   </header>
 
   <!-- Input -->
@@ -300,7 +330,7 @@
       <span>domain://</span>
       <input id="domainInput" type="text" value="stripe.com" placeholder="e.g. stripe.com" spellcheck="false"/>
     </div>
-    <button id="runBtn" onclick="runPipeline()">&#9654; Run Pipeline</button>
+    <button id="runBtn" onclick="runPipeline()">&#9992; Launch ProspectPilot</button>
   </div>
 
   <!-- Stages -->
@@ -377,7 +407,7 @@
   <!-- Results -->
   <div id="resultsSection">
     <div class="results-header">
-      <div class="results-title">Prospect Results</div>
+      <div class="results-title">&#128202; ProspectPilot — Found Contacts</div>
       <div class="results-count" id="resultsCount">0 contacts</div>
     </div>
     <div class="table-wrap">
@@ -602,7 +632,7 @@ async function runPipeline() {
     setPb(4, Math.round(((i + 1) / prospects.length) * 100));
   }
 
-  addLog(4, 'success', '[OK]', `<span class="highlight">${prospects.length}/${prospects.length} emails sent</span> — campaign complete!`);
+  addLog(4, 'success', '[OK]', `<span class="highlight">${prospects.length}/${prospects.length} emails sent</span> — ProspectPilot mission complete!`);
   setStage(4, 'done', 'Complete');
 
   // ── Summary ───────────────────────────────────────────────────────────────
