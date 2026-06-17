@@ -10,7 +10,7 @@
 
 ---
 
-**Drop a domain. Get a full cold-outreach campaign. ProspectPilot flies the entire pipeline — lookalike companies → decision makers → verified emails → sent campaigns. Fully automated. Zero manual effort.**
+ProspectPilot flies the entire pipeline — lookalike companies → decision makers → verified emails → sent campaigns. Fully automated.
 
 Most sales teams spend hours hunting for contacts. **ProspectPilot** does it in seconds — automatically finding lookalike companies, sourcing C-suite decision makers, resolving verified work emails, and firing personalized campaigns on autopilot.
 
